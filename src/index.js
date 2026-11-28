@@ -1,3 +1,4 @@
+
 const OWNER_PASSWORD = "CHANGE-THIS-STRONG-PASSWORD";
 
 export default {
