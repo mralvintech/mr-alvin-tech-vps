@@ -1,6 +1,6 @@
 
 const SESSION_DURATION = 86400;
-const PBKDF2_ITERATIONS = 150000;
+const PBKDF2_ITERATIONS = 100000;
 
 function b64(bytes) {
   let s = "";
