@@ -2,6 +2,9 @@
 const SESSION_DURATION = 86400;
 const PBKDF2_ITERATIONS = 100000;
 
+const PLATFORM_NAME = "MR ALVIN🥷🇺🇲. | TECH PANEL HOSTING";
+const BRAND_NAME = "MR ALVIN🥷🇺🇲. THE MUTUNZI BOY";
+
 function b64(bytes) {
   let s = "";
   for (const b of bytes) s += String.fromCharCode(b);
@@ -55,6 +58,9 @@ async function verifyPassword(password, stored) {
     const [algorithm, iterations, saltText, expectedText] = stored.split("$");
     if (algorithm !== "pbkdf2") return false;
 
+    const count = Number(iterations);
+    if (!Number.isInteger(count) || count < 1 || count > 100000) return false;
+
     const key = await crypto.subtle.importKey(
       "raw",
       new TextEncoder().encode(password),
@@ -67,7 +73,7 @@ async function verifyPassword(password, stored) {
       {
         name: "PBKDF2",
         salt: unb64(saltText),
-        iterations: Number(iterations),
+        iterations: count,
         hash: "SHA-256"
       },
       key,
@@ -131,25 +137,142 @@ function getCookie(request, name) {
 }
 
 function page(content) {
+  const watermark = Array.from(
+    { length: 18 },
+    () => `<span>${BRAND_NAME}</span>`
+  ).join("");
+
   return new Response(`<!DOCTYPE html>
 <html>
 <head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MR ALVIN | TECH VPS</title>
+<meta name="theme-color" content="#050914">
+<title>${PLATFORM_NAME}</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#07111f;color:white;font-family:Arial,sans-serif}
-main{max-width:650px;margin:45px auto;padding:20px}
-.card{background:#10243a;padding:25px;border-radius:15px;margin-bottom:18px}
-h1{color:#25bfff}
-input{width:100%;padding:14px;margin:12px 0;border-radius:8px;border:0}
-button{background:#078bff;color:white;border:0;padding:13px 22px;border-radius:8px;font-weight:bold;cursor:pointer}
-a{color:#25bfff}
+body{
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(circle at top,#102747 0%,#050914 55%,#02050b 100%);
+  color:#f2f7ff;
+  font-family:Arial,sans-serif;
+  overflow-x:hidden;
+}
+.watermark{
+  position:fixed;
+  inset:-15%;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  align-items:center;
+  justify-items:center;
+  transform:rotate(-18deg);
+  opacity:.12;
+  pointer-events:none;
+  z-index:0;
+}
+.watermark span{
+  color:#39baff;
+  font-size:clamp(14px,2.8vw,25px);
+  font-weight:900;
+  white-space:nowrap;
+  text-shadow:0 0 12px #078bff;
+  padding:35px 8px;
+}
+main{
+  position:relative;
+  z-index:1;
+  max-width:680px;
+  margin:30px auto;
+  padding:18px;
+}
+.card{
+  background:linear-gradient(145deg,#101e33,#081323);
+  border:1px solid #168bd1;
+  box-shadow:0 0 22px #078bff24;
+  padding:25px;
+  border-radius:17px;
+  margin-bottom:20px;
+}
+h1{
+  color:#39baff;
+  text-shadow:0 0 12px #078bff77;
+  font-size:clamp(22px,5vw,31px);
+}
+h2{color:#e5f2ff}
+h3{color:#56c5ff}
+p{line-height:1.65}
+input{
+  width:100%;
+  padding:15px;
+  margin:12px 0;
+  border-radius:9px;
+  border:1px solid #287db6;
+  background:#071426;
+  color:white;
+  font-size:16px;
+}
+button{
+  background:linear-gradient(90deg,#087bff,#35c5ff);
+  color:white;
+  border:0;
+  padding:14px 23px;
+  border-radius:9px;
+  font-weight:bold;
+  cursor:pointer;
+  box-shadow:0 0 13px #078bff55;
+}
+a{color:#42bdff;text-decoration:none}
+a:hover{text-decoration:underline}
 small{color:#a9c5df}
-.item{padding:12px;background:#071a2d;margin:8px 0;border-radius:8px;overflow-wrap:anywhere}
+.item{
+  padding:14px;
+  background:#071a2d;
+  border:1px solid #17486d;
+  margin:10px 0;
+  border-radius:9px;
+  overflow-wrap:anywhere;
+}
+.brand{
+  color:#42bdff;
+  font-weight:bold;
+  text-align:center;
+  line-height:1.6;
+}
+hr{border:0;border-top:1px solid #28516f;margin:20px 0}
+footer{
+  position:relative;
+  z-index:1;
+  text-align:center;
+  padding:25px 15px;
+  margin-top:25px;
+  border-top:1px solid #17486d;
+  color:#c2d5e9;
+  line-height:1.9;
+  overflow-wrap:anywhere;
+}
+.contact{margin:8px 0}
 </style>
 </head>
-<body><main>${content}</main></body></html>`, {
+<body>
+<div class="watermark">${watermark}</div>
+<main>${content}</main>
+<footer>
+  <div class="brand">${PLATFORM_NAME}</div>
+  <b>CONTACT SUPPORT</b>
+  <div class="contact">
+    WhatsApp: <a href="https://wa.me/263780999801">+263 78 099 9801</a>
+  </div>
+  <div class="contact">
+    WhatsApp: <a href="https://wa.me/263718298396">+263 71 829 8396</a>
+  </div>
+  <div class="contact">
+    Email: <a href="mailto:Mutunzialvin@gmail.com">Mutunzialvin@gmail.com</a>
+  </div>
+  <small>Powered by ${BRAND_NAME}</small>
+</footer>
+</body>
+</html>`, {
     headers: { "Content-Type": "text/html;charset=UTF-8" }
   });
 }
@@ -191,7 +314,7 @@ export default {
     const ownerPassword = env.OWNER_PASSWORD;
 
     if (!secret || !ownerPassword) {
-      return page("<div class='card'><h1>Setup required</h1><p>Owner secrets are missing.</p></div>");
+      return page("<div class='card'><h1>Setup Required</h1><p>Owner secrets are missing.</p></div>");
     }
 
     const ownerToken = getCookie(request, "owner_session");
@@ -214,19 +337,21 @@ export default {
     // HOME
     if (url.pathname === "/") {
       return page(`<div class="card">
-<h1>MR ALVIN | TECH VPS</h1>
-<p>WhatsApp Bot Hosting Platform</p>
-<p><a href="/customer/login">Customer Login</a></p>
-<p><a href="/register">Create Customer Account</a></p>
+<div class="brand">${PLATFORM_NAME}</div>
+<h1>Welcome to TECH PANEL HOSTING</h1>
+<p>Manage your WhatsApp bot hosting account from one place.</p>
+<div class="item"><a href="/customer/login">Customer Login</a></div>
+<div class="item"><a href="/register">Create Customer Account</a></div>
 <hr>
-<p><a href="/owner">Owner Login</a></p>
+<div class="item"><a href="/owner">Owner Login</a></div>
+<p><small>${BRAND_NAME}</small></p>
 </div>`);
     }
 
     // OWNER LOGIN PAGE
     if (url.pathname === "/owner") {
       return page(`<div class="card">
-<h1>MR ALVIN | TECH VPS</h1>
+<div class="brand">${PLATFORM_NAME}</div>
 <h2>Owner Login</h2>
 <form method="POST" action="/login">
 <input type="password" name="password" placeholder="Owner password" required>
@@ -252,7 +377,7 @@ export default {
         );
       }
 
-      return page("<div class='card'><h1>Wrong password</h1><a href='/owner'>Try again</a></div>");
+      return page("<div class='card'><h1>Wrong Password</h1><a href='/owner'>Try again</a></div>");
     }
 
     // OWNER DASHBOARD
@@ -290,7 +415,7 @@ export default {
       `).join("");
 
       return page(`<div class="card">
-<h1>MR ALVIN | TECH VPS</h1>
+<div class="brand">${PLATFORM_NAME}</div>
 <h2>Welcome, Owner!</h2>
 <p>Owner account: FREE</p>
 <p>Customers registered: ${total}</p>
@@ -313,13 +438,14 @@ ${customerRows || "<p>No customers registered yet.</p>"}
     }
 
     if (!env.DB) {
-      return page("<div class='card'><h1>Database missing</h1><p>D1 binding DB is not connected.</p></div>");
+      return page("<div class='card'><h1>Database Missing</h1><p>D1 binding DB is not connected.</p></div>");
     }
 
     // CUSTOMER REGISTRATION PAGE
     if (url.pathname === "/register" && request.method === "GET") {
       return page(`<div class="card">
-<h1>Create Account</h1>
+<div class="brand">${PLATFORM_NAME}</div>
+<h2>Create Customer Account</h2>
 <form method="POST" action="/register">
 <input type="email" name="email" placeholder="Email address" required>
 <input type="password" name="password" placeholder="Create password (8+ characters)" minlength="8" required>
@@ -336,7 +462,7 @@ ${customerRows || "<p>No customers registered yet.</p>"}
       const password = String(form.get("password") || "");
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return page("<div class='card'><h1>Invalid email</h1><a href='/register'>Try again</a></div>");
+        return page("<div class='card'><h1>Invalid Email</h1><a href='/register'>Try again</a></div>");
       }
 
       if (password.length < 8 || password.length > 128) {
@@ -363,7 +489,7 @@ ${customerRows || "<p>No customers registered yet.</p>"}
 
         if (account.status === "PENDING") {
           return page(`<div class="card">
-<h1>Registration successful</h1>
+<h1>Registration Successful</h1>
 <p>Your account is waiting for payment activation.</p>
 <p>Plan: PAID ($1/month)</p>
 <p>Contact the owner to activate your account.</p>
@@ -372,20 +498,21 @@ ${customerRows || "<p>No customers registered yet.</p>"}
         }
 
         return page(`<div class="card">
-<h1>Account created!</h1>
+<h1>Account Created!</h1>
 <p>Your account is FREE.</p>
 <p>You can now login.</p>
 <a href="/customer/login">Customer Login</a>
 </div>`);
       } catch (error) {
-        return page("<div class='card'><h1>Registration failed</h1><p>This email may already be registered.</p><a href='/register'>Try again</a></div>");
+        return page("<div class='card'><h1>Registration Failed</h1><p>This email may already be registered.</p><a href='/register'>Try again</a></div>");
       }
     }
 
     // CUSTOMER LOGIN PAGE
     if (url.pathname === "/customer/login" && request.method === "GET") {
       return page(`<div class="card">
-<h1>Customer Login</h1>
+<div class="brand">${PLATFORM_NAME}</div>
+<h2>Customer Login</h2>
 <form method="POST" action="/customer/login">
 <input type="email" name="email" placeholder="Email address" required>
 <input type="password" name="password" placeholder="Password" required>
@@ -406,11 +533,11 @@ ${customerRows || "<p>No customers registered yet.</p>"}
       ).bind(email).first();
 
       if (!account || !(await verifyPassword(password, account.password_hash))) {
-        return page("<div class='card'><h1>Login failed</h1><p>Check your email and password.</p><a href='/customer/login'>Try again</a></div>");
+        return page("<div class='card'><h1>Login Failed</h1><p>Check your email and password.</p><a href='/customer/login'>Try again</a></div>");
       }
 
       if (account.status !== "ACTIVE") {
-        return page("<div class='card'><h1>Account pending</h1><p>Your account is not active yet. Contact the owner.</p></div>");
+        return page("<div class='card'><h1>Account Pending</h1><p>Your account is not active yet. Contact the owner.</p></div>");
       }
 
       const token = randomToken();
@@ -432,12 +559,15 @@ ${customerRows || "<p>No customers registered yet.</p>"}
       if (!customer) return redirect("/customer/login");
 
       return page(`<div class="card">
-<h1>MR ALVIN | TECH VPS</h1>
+<div class="brand">${PLATFORM_NAME}</div>
 <h2>Welcome, ${escapeHTML(customer.email)}</h2>
 <p>Account: ACTIVE</p>
 <p>Plan: ${escapeHTML(customer.plan)}</p>
 <p>Platform: WhatsApp Bot Hosting</p>
-<p><small>Bot deployment and WhatsApp runtime are not connected yet.</small></p>
+<div class="item">
+  <h3>Bot Management</h3>
+  <p>Bot deployment and WhatsApp runtime are not connected yet.</p>
+</div>
 <a href="/customer/logout"><button>Logout</button></a>
 </div>`);
     }
