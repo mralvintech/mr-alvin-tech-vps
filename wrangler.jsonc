@@ -1,6 +1,14 @@
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mr-alvin-tech-vps",
   "main": "src/index.js",
-  "compatibility_date": "2025-11-01"
+  "compatibility_date": "2025-11-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mr-alvin-vps-db",
+      "database_id": "8f54b4d9-97ab-404f-97d9-27bfe9ede925"
+    }
+  ]
 }
