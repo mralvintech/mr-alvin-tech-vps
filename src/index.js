@@ -815,13 +815,18 @@ ${customerRows || "<p>No customers registered yet.</p>"}
     // CUSTOMER LOGIN PAGE
     if (url.pathname === "/customer/login" && request.method === "GET") {
       return page(`<div class="card">
-<div class="brand">${PLATFORM_NAME}</div>
-<h2>CUSTOMER LOGIN</h2>
+<h1 style="text-align:center;">
+WELCOME TO MR ALVIN🥷🇺🇲. | TECH CLOUD PLATFORM
+</h1>
+
+<h2 style="text-align:center;">CUSTOMER LOGIN</h2>
+
 <form method="POST" action="/customer/login">
-<input type="email" name="email" placeholder="Email address" required>
-<input type="password" name="password" placeholder="Password" required>
+<input type="email" name="email" placeholder="Enter your email address" required>
+<input type="password" name="password" placeholder="Enter your password" required>
 <button type="submit">LOGIN</button>
 </form>
+
 <p><a href="/register">CREATE ACCOUNT</a></p>
 </div>`);
     }
