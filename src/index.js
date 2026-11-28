@@ -5,6 +5,10 @@ const PBKDF2_ITERATIONS = 100000;
 const PLATFORM_NAME = "MR ALVIN🥷🇺🇲. | TECH CLOUD PLATFORM";
 const BRAND_NAME = "MR ALVIN🥷🇺🇲. THE MUTUNZI BOY";
 
+const WHATSAPP_1 = "https://wa.me/263780999801";
+const WHATSAPP_2 = "https://wa.me/263718298396";
+const SUPPORT_EMAIL = "mailto:Mutunzialvin@gmail.com";
+
 function b64(bytes) {
   let s = "";
   for (const b of bytes) s += String.fromCharCode(b);
@@ -249,9 +253,22 @@ footer{
   border-top:1px solid #17486d;
   color:#c2d5e9;
   line-height:1.9;
-  overflow-wrap:anywhere;
 }
-.contact{margin:8px 0}
+.contact-link{
+  display:inline-block;
+  margin:7px;
+  padding:12px 18px;
+  border:1px solid #168bd1;
+  border-radius:9px;
+  background:#071a2d;
+  color:#42bdff;
+  font-weight:bold;
+}
+.contact-link:hover{
+  background:#087bff;
+  color:white;
+  text-decoration:none;
+}
 </style>
 </head>
 <body>
@@ -259,15 +276,15 @@ footer{
 <main>${content}</main>
 <footer>
   <div class="brand">${PLATFORM_NAME}</div>
-  <b>CONTACT SUPPORT</b>
-  <div class="contact">
-    WhatsApp: <a href="https://wa.me/263780999801">+263 78 099 9801</a>
+  <b>CONTACT OWNER</b>
+  <div>
+    <a class="contact-link" href="${WHATSAPP_1}" target="_blank" rel="noopener">WHATSAPP OWNER</a>
   </div>
-  <div class="contact">
-    WhatsApp: <a href="https://wa.me/263718298396">+263 71 829 8396</a>
+  <div>
+    <a class="contact-link" href="${WHATSAPP_2}" target="_blank" rel="noopener">WHATSAPP SUPPORT</a>
   </div>
-  <div class="contact">
-    Email: <a href="mailto:Mutunzialvin@gmail.com">Mutunzialvin@gmail.com</a>
+  <div>
+    <a class="contact-link" href="${SUPPORT_EMAIL}">EMAIL OWNER</a>
   </div>
   <small>Powered by ${BRAND_NAME}</small>
 </footer>
@@ -338,7 +355,7 @@ export default {
     if (url.pathname === "/") {
       return page(`<div class="card">
 <div class="brand">${PLATFORM_NAME}</div>
-<h1>Welcome to TECH CLOUD PLATFORM</h1>
+<h1>WELCOME TO MR ALVIN🥷🇺🇲 | TECH CLOUD PLATFORM</h1>
 <p>Manage your WhatsApp bot hosting account from one place.</p>
 <div class="item"><a href="/customer/login">Customer Login</a></div>
 <div class="item"><a href="/register">Create Customer Account</a></div>
