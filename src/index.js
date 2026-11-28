@@ -2,7 +2,7 @@
 const SESSION_DURATION = 86400;
 const PBKDF2_ITERATIONS = 100000;
 
-const PLATFORM_NAME = "MR ALVIN🥷🇺🇲. | TECH PANEL HOSTING";
+const PLATFORM_NAME = "MR ALVIN🥷🇺🇲. | TECH CLOUD PLATFORM";
 const BRAND_NAME = "MR ALVIN🥷🇺🇲. THE MUTUNZI BOY";
 
 function b64(bytes) {
@@ -338,7 +338,7 @@ export default {
     if (url.pathname === "/") {
       return page(`<div class="card">
 <div class="brand">${PLATFORM_NAME}</div>
-<h1>Welcome to TECH PANEL HOSTING</h1>
+<h1>Welcome to TECH CLOUD PLATFORM</h1>
 <p>Manage your WhatsApp bot hosting account from one place.</p>
 <div class="item"><a href="/customer/login">Customer Login</a></div>
 <div class="item"><a href="/register">Create Customer Account</a></div>
@@ -421,7 +421,7 @@ export default {
 <p>Customers registered: ${total}</p>
 <p>Free customer accounts: ${free}/5</p>
 <p>Other customers: $1/month</p>
-<p>Platform: WhatsApp Bot Hosting</p>
+<p>Platform: TECH CLOUD PLATFORM</p>
 <h3>Customer Accounts</h3>
 ${customerRows || "<p>No customers registered yet.</p>"}
 <p><small>Bot runtime and payment processing are not connected yet.</small></p>
@@ -563,7 +563,7 @@ ${customerRows || "<p>No customers registered yet.</p>"}
 <h2>Welcome, ${escapeHTML(customer.email)}</h2>
 <p>Account: ACTIVE</p>
 <p>Plan: ${escapeHTML(customer.plan)}</p>
-<p>Platform: WhatsApp Bot Hosting</p>
+<p>Platform: TECH CLOUD PLATFORM</p>
 <div class="item">
   <h3>Bot Management</h3>
   <p>Bot deployment and WhatsApp runtime are not connected yet.</p>
