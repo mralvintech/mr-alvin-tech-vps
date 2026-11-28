@@ -1,3 +1,4 @@
+
 const SESSION_DURATION = 86400;
 const PBKDF2_ITERATIONS = 100000;
 
@@ -139,7 +140,7 @@ function getCookie(request, name) {
   return match ? match[1] : "";
 }
 
-function page(content) {
+function page(content, showContact = false) {
   const watermark = Array.from(
     { length: 18 },
     () => `<span>${BRAND_NAME}</span>`
@@ -154,13 +155,8 @@ function page(content) {
 <title>${PLATFORM_NAME}</title>
 
 <style>
-*{
-  box-sizing:border-box;
-}
-
-html{
-  scroll-behavior:smooth;
-}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
 
 body{
   margin:0;
@@ -221,9 +217,7 @@ main{
 .card{
   background:linear-gradient(145deg,#101e33ee,#050d1bee);
   border:1px solid #168bd1;
-  box-shadow:
-    0 0 15px #078bff44,
-    inset 0 0 20px #078bff0d;
+  box-shadow:0 0 15px #078bff44,inset 0 0 20px #078bff0d;
   padding:25px;
   border-radius:17px;
   margin-bottom:20px;
@@ -235,17 +229,9 @@ h1{
   font-size:clamp(22px,5vw,31px);
 }
 
-h2{
-  color:#e5f2ff;
-}
-
-h3{
-  color:#56c5ff;
-}
-
-p{
-  line-height:1.65;
-}
+h2{color:#e5f2ff}
+h3{color:#56c5ff}
+p{line-height:1.65}
 
 input{
   width:100%;
@@ -269,18 +255,9 @@ button{
   box-shadow:0 0 13px #078bff88;
 }
 
-a{
-  color:#42bdff;
-  text-decoration:none;
-}
-
-a:hover{
-  text-decoration:underline;
-}
-
-small{
-  color:#a9c5df;
-}
+a{color:#42bdff;text-decoration:none}
+a:hover{text-decoration:underline}
+small{color:#a9c5df}
 
 .item{
   padding:14px;
@@ -298,13 +275,7 @@ small{
   line-height:1.6;
 }
 
-hr{
-  border:0;
-  border-top:1px solid #28516f;
-  margin:20px 0;
-}
-
-/* HOME PAGE HEADER */
+hr{border:0;border-top:1px solid #28516f;margin:20px 0}
 
 .top-header{
   display:flex;
@@ -345,8 +316,6 @@ hr{
   box-shadow:0 0 10px #078bff44;
 }
 
-/* HOME PAGE HERO */
-
 .hero{
   position:relative;
   overflow:hidden;
@@ -357,9 +326,7 @@ hr{
   background:
     radial-gradient(circle at 50% 40%,#073e7a88,transparent 55%),
     linear-gradient(145deg,#071a32,#020711);
-  box-shadow:
-    0 0 25px #078bff66,
-    inset 0 0 35px #078bff22;
+  box-shadow:0 0 25px #078bff66,inset 0 0 35px #078bff22;
 }
 
 .hero:before{
@@ -371,13 +338,10 @@ hr{
   pointer-events:none;
 }
 
-.hero-content{
-  position:relative;
-  z-index:1;
-}
+.hero-content{position:relative;z-index:1}
 
 .hero-kicker{
-  color:#ffffff;
+  color:#fff;
   font-size:clamp(25px,5vw,43px);
   font-weight:1000;
   letter-spacing:2px;
@@ -390,9 +354,7 @@ hr{
   line-height:1.05;
   font-weight:1000;
   color:#25baff;
-  text-shadow:
-    0 0 10px #078bff,
-    0 0 30px #078bff;
+  text-shadow:0 0 10px #078bff,0 0 30px #078bff;
 }
 
 .hero-subtitle{
@@ -402,9 +364,7 @@ hr{
   margin:18px auto 30px;
 }
 
-.hero-subtitle span{
-  color:#22c1ff;
-}
+.hero-subtitle span{color:#22c1ff}
 
 .hero-brand{
   color:#dcecff;
@@ -413,8 +373,6 @@ hr{
   margin-top:28px;
   text-shadow:0 0 12px #078bff;
 }
-
-/* HOME PAGE BUTTONS */
 
 .home-buttons{
   display:grid;
@@ -435,11 +393,8 @@ hr{
   color:white;
   font-size:clamp(14px,2vw,21px);
   font-weight:1000;
-  background:
-    linear-gradient(145deg,#13253b,#020711 65%);
-  box-shadow:
-    0 0 12px #078bff,
-    inset 0 0 15px #078bff22;
+  background:linear-gradient(145deg,#13253b,#020711 65%);
+  box-shadow:0 0 12px #078bff,inset 0 0 15px #078bff22;
   transition:all .2s ease;
 }
 
@@ -457,8 +412,6 @@ hr{
   margin-bottom:8px;
   color:#49caff;
 }
-
-/* CONTACT BUTTONS */
 
 footer{
   position:relative;
@@ -497,7 +450,7 @@ footer{
   border:2px solid #168bd1;
   border-radius:14px;
   background:linear-gradient(145deg,#10243b,#030914);
-  color:#ffffff;
+  color:white;
   font-weight:1000;
   box-shadow:0 0 12px #078bff66;
 }
@@ -516,49 +469,16 @@ footer{
   font-weight:bold;
 }
 
-/* MOBILE */
-
 @media(max-width:700px){
-  main{
-    margin:10px auto;
-    padding:10px;
-  }
-
-  .top-header{
-    justify-content:center;
-    text-align:center;
-  }
-
-  .header-nav{
-    justify-content:center;
-  }
-
-  .hero{
-    padding:35px 12px 25px;
-  }
-
-  .home-buttons{
-    grid-template-columns:1fr;
-    gap:13px;
-  }
-
-  .home-button{
-    min-height:75px;
-  }
-
-  .contact-links{
-    flex-direction:column;
-    align-items:stretch;
-  }
-
-  .contact-link{
-    width:100%;
-    margin:4px 0;
-  }
-
-  .card{
-    padding:18px;
-  }
+  main{margin:10px auto;padding:10px}
+  .top-header{justify-content:center;text-align:center}
+  .header-nav{justify-content:center}
+  .hero{padding:35px 12px 25px}
+  .home-buttons{grid-template-columns:1fr;gap:13px}
+  .home-button{min-height:75px}
+  .contact-links{flex-direction:column;align-items:stretch}
+  .contact-link{width:100%;margin:4px 0}
+  .card{padding:18px}
 }
 </style>
 </head>
@@ -567,27 +487,19 @@ footer{
 <div class="watermark">${watermark}</div>
 <main>${content}</main>
 
-<footer>
+${showContact ? `
+<footer id="contact">
   <div class="brand">${PLATFORM_NAME}</div>
   <div class="contact-title">CONTACT OWNER</div>
-
   <div class="contact-links">
-    <a class="contact-link"
-       href="${WHATSAPP_1}"
-       target="_blank"
-       rel="noopener">🟢 WHATSAPP OWNER</a>
-
-    <a class="contact-link"
-       href="${WHATSAPP_2}"
-       target="_blank"
-       rel="noopener">🟢 WHATSAPP SUPPORT</a>
-
-    <a class="contact-link"
-       href="${SUPPORT_EMAIL}">✉️ EMAIL OWNER</a>
+    <a class="contact-link" href="${WHATSAPP_1}" target="_blank" rel="noopener">🟢 WHATSAPP OWNER</a>
+    <a class="contact-link" href="${WHATSAPP_2}" target="_blank" rel="noopener">🟢 WHATSAPP SUPPORT</a>
+    <a class="contact-link" href="${SUPPORT_EMAIL}">✉️ EMAIL OWNER</a>
   </div>
-
   <small class="powered">Powered by ${BRAND_NAME}</small>
 </footer>
+` : ""}
+
 </body>
 </html>`, {
     headers: {
@@ -664,17 +576,15 @@ export default {
 
   <nav class="header-nav">
     <a class="nav-link" href="/">⌂ HOME</a>
-    <a class="nav-link" href="#about">ABOUT</a>
-    <a class="nav-link" href="#contact">SUPPORT</a>
+    <a class="nav-link" href="/about">ABOUT</a>
+    <a class="nav-link" href="/support">SUPPORT</a>
   </nav>
 </header>
 
 <section class="hero">
   <div class="hero-content">
     <div class="hero-kicker">WELCOME TO</div>
-
     <div class="hero-title">MR ALVIN</div>
-
     <h1>TECH CLOUD PLATFORM</h1>
 
     <p class="hero-subtitle">
@@ -683,44 +593,59 @@ export default {
 
     <div class="home-buttons">
       <a class="home-button" href="/customer/login">
-        <span>
-          <span class="symbol">♟</span>
-          CUSTOMER LOGIN
-        </span>
+        <span><span class="symbol">♟</span>CUSTOMER LOGIN</span>
       </a>
 
       <a class="home-button" href="/register">
-        <span>
-          <span class="symbol">✚</span>
-          CREATE ACCOUNT
-        </span>
+        <span><span class="symbol">✚</span>CREATE ACCOUNT</span>
       </a>
 
       <a class="home-button" href="/owner">
-        <span>
-          <span class="symbol">♛</span>
-          OWNER LOGIN
-        </span>
+        <span><span class="symbol">♛</span>OWNER LOGIN</span>
       </a>
     </div>
 
-    <div class="hero-brand">
-      ${BRAND_NAME}
-    </div>
+    <div class="hero-brand">${BRAND_NAME}</div>
   </div>
 </section>
+`, true);
+    }
 
-<section class="card" id="about">
-  <h2>ABOUT OUR PLATFORM</h2>
-  <p>
-    Welcome to MR ALVIN TECH CLOUD PLATFORM.
-    Manage your hosting account and access your customer dashboard.
-  </p>
-  <p>
-    Customer registration and account login are available.
-    Bot deployment and WhatsApp runtime are not connected yet.
-  </p>
-</section>
+    // ABOUT PAGE
+    if (url.pathname === "/about") {
+      return page(`
+<div class="card">
+  <div class="brand">${PLATFORM_NAME}</div>
+  <h1>ABOUT OUR PLATFORM</h1>
+  <p>Welcome to MR ALVIN TECH CLOUD PLATFORM.</p>
+  <p>Our platform provides customer accounts and access to hosting management.</p>
+  <p>We are building tools for WhatsApp bot hosting and management.</p>
+  <p>Customer registration and account login are available.</p>
+  <a class="home-button" href="/">BACK TO HOME</a>
+</div>
+`);
+    }
+
+    // SUPPORT PAGE
+    if (url.pathname === "/support") {
+      return page(`
+<div class="card">
+  <div class="brand">${PLATFORM_NAME}</div>
+  <h1>SUPPORT CENTER</h1>
+
+  <div class="item">
+    <h3>ACCOUNT SUPPORT</h3>
+    <p>Get help with customer registration and login.</p>
+  </div>
+
+  <div class="item">
+    <h3>HOSTING SUPPORT</h3>
+    <p>Get information about our WhatsApp bot hosting platform.</p>
+  </div>
+
+  <p>For assistance, return to the Home page and use Contact Owner.</p>
+  <a class="home-button" href="/">BACK TO HOME</a>
+</div>
 `);
     }
 
@@ -969,3 +894,4 @@ ${customerRows || "<p>No customers registered yet.</p>"}
     return new Response("Not Found", { status: 404 });
   }
 };
+
