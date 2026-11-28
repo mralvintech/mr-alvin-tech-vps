@@ -1,4 +1,3 @@
-
 const SESSION_DURATION = 86400;
 const PBKDF2_ITERATIONS = 100000;
 
@@ -151,18 +150,43 @@ function page(content) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#050914">
+<meta name="theme-color" content="#020711">
 <title>${PLATFORM_NAME}</title>
+
 <style>
-*{box-sizing:border-box}
+*{
+  box-sizing:border-box;
+}
+
+html{
+  scroll-behavior:smooth;
+}
+
 body{
   margin:0;
   min-height:100vh;
-  background:radial-gradient(circle at top,#102747 0%,#050914 55%,#02050b 100%);
-  color:#f2f7ff;
-  font-family:Arial,sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 0%,#073b72 0%,transparent 45%),
+    radial-gradient(circle at 0% 50%,#05234a 0%,transparent 35%),
+    linear-gradient(145deg,#02050b,#061326 55%,#02050b);
+  color:#f4f8ff;
+  font-family:Arial,Helvetica,sans-serif;
   overflow-x:hidden;
 }
+
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  opacity:.15;
+  background-image:
+    linear-gradient(#168bff22 1px,transparent 1px),
+    linear-gradient(90deg,#168bff22 1px,transparent 1px);
+  background-size:35px 35px;
+}
+
 .watermark{
   position:fixed;
   inset:-15%;
@@ -171,10 +195,11 @@ body{
   align-items:center;
   justify-items:center;
   transform:rotate(-18deg);
-  opacity:.12;
+  opacity:.10;
   pointer-events:none;
   z-index:0;
 }
+
 .watermark span{
   color:#39baff;
   font-size:clamp(14px,2.8vw,25px);
@@ -183,29 +208,45 @@ body{
   text-shadow:0 0 12px #078bff;
   padding:35px 8px;
 }
+
 main{
   position:relative;
   z-index:1;
-  max-width:680px;
-  margin:30px auto;
-  padding:18px;
+  width:100%;
+  max-width:1150px;
+  margin:25px auto;
+  padding:15px;
 }
+
 .card{
-  background:linear-gradient(145deg,#101e33,#081323);
+  background:linear-gradient(145deg,#101e33ee,#050d1bee);
   border:1px solid #168bd1;
-  box-shadow:0 0 22px #078bff24;
+  box-shadow:
+    0 0 15px #078bff44,
+    inset 0 0 20px #078bff0d;
   padding:25px;
   border-radius:17px;
   margin-bottom:20px;
 }
+
 h1{
   color:#39baff;
   text-shadow:0 0 12px #078bff77;
   font-size:clamp(22px,5vw,31px);
 }
-h2{color:#e5f2ff}
-h3{color:#56c5ff}
-p{line-height:1.65}
+
+h2{
+  color:#e5f2ff;
+}
+
+h3{
+  color:#56c5ff;
+}
+
+p{
+  line-height:1.65;
+}
+
 input{
   width:100%;
   padding:15px;
@@ -216,6 +257,7 @@ input{
   color:white;
   font-size:16px;
 }
+
 button{
   background:linear-gradient(90deg,#087bff,#35c5ff);
   color:white;
@@ -224,11 +266,22 @@ button{
   border-radius:9px;
   font-weight:bold;
   cursor:pointer;
-  box-shadow:0 0 13px #078bff55;
+  box-shadow:0 0 13px #078bff88;
 }
-a{color:#42bdff;text-decoration:none}
-a:hover{text-decoration:underline}
-small{color:#a9c5df}
+
+a{
+  color:#42bdff;
+  text-decoration:none;
+}
+
+a:hover{
+  text-decoration:underline;
+}
+
+small{
+  color:#a9c5df;
+}
+
 .item{
   padding:14px;
   background:#071a2d;
@@ -237,60 +290,309 @@ small{color:#a9c5df}
   border-radius:9px;
   overflow-wrap:anywhere;
 }
+
 .brand{
   color:#42bdff;
   font-weight:bold;
   text-align:center;
   line-height:1.6;
 }
-hr{border:0;border-top:1px solid #28516f;margin:20px 0}
+
+hr{
+  border:0;
+  border-top:1px solid #28516f;
+  margin:20px 0;
+}
+
+/* HOME PAGE HEADER */
+
+.top-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  flex-wrap:wrap;
+  padding:18px;
+  background:linear-gradient(90deg,#030914,#10213a,#030914);
+  border:1px solid #168bff;
+  border-bottom:3px solid #168bff;
+  box-shadow:0 0 20px #078bff66;
+  border-radius:15px;
+  margin-bottom:25px;
+}
+
+.header-brand{
+  font-size:clamp(16px,3vw,27px);
+  font-weight:1000;
+  color:#f5f8ff;
+  text-shadow:0 0 12px #078bff;
+}
+
+.header-nav{
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+}
+
+.nav-link{
+  display:inline-block;
+  padding:11px 16px;
+  border:1px solid #168bff;
+  border-radius:25px;
+  color:white;
+  background:#07182b;
+  font-weight:bold;
+  box-shadow:0 0 10px #078bff44;
+}
+
+/* HOME PAGE HERO */
+
+.hero{
+  position:relative;
+  overflow:hidden;
+  text-align:center;
+  padding:45px 20px 35px;
+  border:2px solid #168bff;
+  border-radius:20px;
+  background:
+    radial-gradient(circle at 50% 40%,#073e7a88,transparent 55%),
+    linear-gradient(145deg,#071a32,#020711);
+  box-shadow:
+    0 0 25px #078bff66,
+    inset 0 0 35px #078bff22;
+}
+
+.hero:before{
+  content:"";
+  position:absolute;
+  inset:8px;
+  border:1px solid #b9eaff66;
+  border-radius:14px;
+  pointer-events:none;
+}
+
+.hero-content{
+  position:relative;
+  z-index:1;
+}
+
+.hero-kicker{
+  color:#ffffff;
+  font-size:clamp(25px,5vw,43px);
+  font-weight:1000;
+  letter-spacing:2px;
+  text-shadow:0 0 15px #168bff;
+}
+
+.hero-title{
+  margin:15px 0;
+  font-size:clamp(35px,9vw,85px);
+  line-height:1.05;
+  font-weight:1000;
+  color:#25baff;
+  text-shadow:
+    0 0 10px #078bff,
+    0 0 30px #078bff;
+}
+
+.hero-subtitle{
+  color:#eaf5ff;
+  font-size:clamp(15px,3vw,23px);
+  font-weight:bold;
+  margin:18px auto 30px;
+}
+
+.hero-subtitle span{
+  color:#22c1ff;
+}
+
+.hero-brand{
+  color:#dcecff;
+  font-weight:900;
+  font-size:clamp(15px,3vw,23px);
+  margin-top:28px;
+  text-shadow:0 0 12px #078bff;
+}
+
+/* HOME PAGE BUTTONS */
+
+.home-buttons{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:18px;
+  margin-top:30px;
+}
+
+.home-button{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100px;
+  padding:18px 12px;
+  text-align:center;
+  border:2px solid #26aaff;
+  border-radius:18px;
+  color:white;
+  font-size:clamp(14px,2vw,21px);
+  font-weight:1000;
+  background:
+    linear-gradient(145deg,#13253b,#020711 65%);
+  box-shadow:
+    0 0 12px #078bff,
+    inset 0 0 15px #078bff22;
+  transition:all .2s ease;
+}
+
+.home-button:hover{
+  transform:translateY(-4px);
+  color:white;
+  background:linear-gradient(90deg,#075dbe,#078bff);
+  box-shadow:0 0 25px #078bff;
+  text-decoration:none;
+}
+
+.home-button .symbol{
+  display:block;
+  font-size:28px;
+  margin-bottom:8px;
+  color:#49caff;
+}
+
+/* CONTACT BUTTONS */
+
 footer{
   position:relative;
   z-index:1;
   text-align:center;
-  padding:25px 15px;
+  padding:30px 15px;
   margin-top:25px;
-  border-top:1px solid #17486d;
+  border-top:2px solid #168bff;
   color:#c2d5e9;
   line-height:1.9;
+  background:linear-gradient(180deg,#07172c,#02050b);
+  box-shadow:0 -5px 25px #078bff22;
 }
+
+.contact-title{
+  font-size:clamp(22px,4vw,32px);
+  color:#f4f8ff;
+  font-weight:1000;
+  text-shadow:0 0 12px #078bff;
+  margin-bottom:18px;
+}
+
+.contact-links{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:12px;
+  margin:15px auto;
+}
+
 .contact-link{
   display:inline-block;
-  margin:7px;
-  padding:12px 18px;
-  border:1px solid #168bd1;
-  border-radius:9px;
-  background:#071a2d;
-  color:#42bdff;
-  font-weight:bold;
+  min-width:190px;
+  margin:5px;
+  padding:14px 18px;
+  border:2px solid #168bd1;
+  border-radius:14px;
+  background:linear-gradient(145deg,#10243b,#030914);
+  color:#ffffff;
+  font-weight:1000;
+  box-shadow:0 0 12px #078bff66;
 }
+
 .contact-link:hover{
   background:#087bff;
   color:white;
   text-decoration:none;
+  box-shadow:0 0 22px #078bff;
+}
+
+.powered{
+  display:block;
+  margin-top:20px;
+  color:#35bfff;
+  font-weight:bold;
+}
+
+/* MOBILE */
+
+@media(max-width:700px){
+  main{
+    margin:10px auto;
+    padding:10px;
+  }
+
+  .top-header{
+    justify-content:center;
+    text-align:center;
+  }
+
+  .header-nav{
+    justify-content:center;
+  }
+
+  .hero{
+    padding:35px 12px 25px;
+  }
+
+  .home-buttons{
+    grid-template-columns:1fr;
+    gap:13px;
+  }
+
+  .home-button{
+    min-height:75px;
+  }
+
+  .contact-links{
+    flex-direction:column;
+    align-items:stretch;
+  }
+
+  .contact-link{
+    width:100%;
+    margin:4px 0;
+  }
+
+  .card{
+    padding:18px;
+  }
 }
 </style>
 </head>
+
 <body>
 <div class="watermark">${watermark}</div>
 <main>${content}</main>
+
 <footer>
   <div class="brand">${PLATFORM_NAME}</div>
-  <b>CONTACT OWNER</b>
-  <div>
-    <a class="contact-link" href="${WHATSAPP_1}" target="_blank" rel="noopener">WHATSAPP OWNER</a>
+  <div class="contact-title">CONTACT OWNER</div>
+
+  <div class="contact-links">
+    <a class="contact-link"
+       href="${WHATSAPP_1}"
+       target="_blank"
+       rel="noopener">🟢 WHATSAPP OWNER</a>
+
+    <a class="contact-link"
+       href="${WHATSAPP_2}"
+       target="_blank"
+       rel="noopener">🟢 WHATSAPP SUPPORT</a>
+
+    <a class="contact-link"
+       href="${SUPPORT_EMAIL}">✉️ EMAIL OWNER</a>
   </div>
-  <div>
-    <a class="contact-link" href="${WHATSAPP_2}" target="_blank" rel="noopener">WHATSAPP SUPPORT</a>
-  </div>
-  <div>
-    <a class="contact-link" href="${SUPPORT_EMAIL}">EMAIL OWNER</a>
-  </div>
-  <small>Powered by ${BRAND_NAME}</small>
+
+  <small class="powered">Powered by ${BRAND_NAME}</small>
 </footer>
 </body>
 </html>`, {
-    headers: { "Content-Type": "text/html;charset=UTF-8" }
+    headers: {
+      "Content-Type": "text/html;charset=UTF-8"
+    }
   });
 }
 
@@ -341,6 +643,7 @@ export default {
       const parts = ownerToken.split(".");
       if (parts.length === 3) {
         const [expiry, nonce, signature] = parts;
+
         if (Number(expiry) > Math.floor(Date.now() / 1000)) {
           ownerAuthenticated = await verifyOwner(
             `${expiry}.${nonce}`,
@@ -351,28 +654,84 @@ export default {
       }
     }
 
-    // HOME
+    // HOME PAGE
     if (url.pathname === "/") {
-      return page(`<div class="card">
-<div class="brand">${PLATFORM_NAME}</div>
-<h1>WELCOME TO MR ALVIN🥷🇺🇲 | TECH CLOUD PLATFORM</h1>
-<p>Manage your WhatsApp bot hosting account from one place.</p>
-<div class="item"><a href="/customer/login">Customer Login</a></div>
-<div class="item"><a href="/register">Create Customer Account</a></div>
-<hr>
-<div class="item"><a href="/owner">Owner Login</a></div>
-<p><small>${BRAND_NAME}</small></p>
-</div>`);
+      return page(`
+<header class="top-header">
+  <div class="header-brand">
+    MR ALVIN🥷🇺🇲. | TECH CLOUD PLATFORM
+  </div>
+
+  <nav class="header-nav">
+    <a class="nav-link" href="/">⌂ HOME</a>
+    <a class="nav-link" href="#about">ABOUT</a>
+    <a class="nav-link" href="#contact">SUPPORT</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-kicker">WELCOME TO</div>
+
+    <div class="hero-title">MR ALVIN</div>
+
+    <h1>TECH CLOUD PLATFORM</h1>
+
+    <p class="hero-subtitle">
+      Manage your <span>WhatsApp</span> bot hosting account from one place.
+    </p>
+
+    <div class="home-buttons">
+      <a class="home-button" href="/customer/login">
+        <span>
+          <span class="symbol">♟</span>
+          CUSTOMER LOGIN
+        </span>
+      </a>
+
+      <a class="home-button" href="/register">
+        <span>
+          <span class="symbol">✚</span>
+          CREATE ACCOUNT
+        </span>
+      </a>
+
+      <a class="home-button" href="/owner">
+        <span>
+          <span class="symbol">♛</span>
+          OWNER LOGIN
+        </span>
+      </a>
+    </div>
+
+    <div class="hero-brand">
+      ${BRAND_NAME}
+    </div>
+  </div>
+</section>
+
+<section class="card" id="about">
+  <h2>ABOUT OUR PLATFORM</h2>
+  <p>
+    Welcome to MR ALVIN TECH CLOUD PLATFORM.
+    Manage your hosting account and access your customer dashboard.
+  </p>
+  <p>
+    Customer registration and account login are available.
+    Bot deployment and WhatsApp runtime are not connected yet.
+  </p>
+</section>
+`);
     }
 
     // OWNER LOGIN PAGE
     if (url.pathname === "/owner") {
       return page(`<div class="card">
 <div class="brand">${PLATFORM_NAME}</div>
-<h2>Owner Login</h2>
+<h2>OWNER LOGIN</h2>
 <form method="POST" action="/login">
 <input type="password" name="password" placeholder="Owner password" required>
-<button type="submit">Login</button>
+<button type="submit">LOGIN</button>
 </form>
 </div>`);
     }
@@ -383,7 +742,10 @@ export default {
       const submitted = String(form.get("password") || "");
 
       if (submitted === ownerPassword && submitted.length > 0) {
-        const expiry = String(Math.floor(Date.now() / 1000) + SESSION_DURATION);
+        const expiry = String(
+          Math.floor(Date.now() / 1000) + SESSION_DURATION
+        );
+
         const nonce = crypto.randomUUID();
         const signature = await sign(`${expiry}.${nonce}`, secret);
         const token = `${expiry}.${nonce}.${signature}`;
@@ -394,7 +756,7 @@ export default {
         );
       }
 
-      return page("<div class='card'><h1>Wrong Password</h1><a href='/owner'>Try again</a></div>");
+      return page("<div class='card'><h1>WRONG PASSWORD</h1><a href='/owner'>TRY AGAIN</a></div>");
     }
 
     // OWNER DASHBOARD
@@ -433,16 +795,16 @@ export default {
 
       return page(`<div class="card">
 <div class="brand">${PLATFORM_NAME}</div>
-<h2>Welcome, Owner!</h2>
+<h2>WELCOME, OWNER!</h2>
 <p>Owner account: FREE</p>
 <p>Customers registered: ${total}</p>
 <p>Free customer accounts: ${free}/5</p>
 <p>Other customers: $1/month</p>
 <p>Platform: TECH CLOUD PLATFORM</p>
-<h3>Customer Accounts</h3>
+<h3>CUSTOMER ACCOUNTS</h3>
 ${customerRows || "<p>No customers registered yet.</p>"}
 <p><small>Bot runtime and payment processing are not connected yet.</small></p>
-<a href="/logout"><button>Logout</button></a>
+<a href="/logout"><button>LOGOUT</button></a>
 </div>`);
     }
 
@@ -455,20 +817,20 @@ ${customerRows || "<p>No customers registered yet.</p>"}
     }
 
     if (!env.DB) {
-      return page("<div class='card'><h1>Database Missing</h1><p>D1 binding DB is not connected.</p></div>");
+      return page("<div class='card'><h1>DATABASE MISSING</h1><p>D1 binding DB is not connected.</p></div>");
     }
 
     // CUSTOMER REGISTRATION PAGE
     if (url.pathname === "/register" && request.method === "GET") {
       return page(`<div class="card">
 <div class="brand">${PLATFORM_NAME}</div>
-<h2>Create Customer Account</h2>
+<h2>CREATE CUSTOMER ACCOUNT</h2>
 <form method="POST" action="/register">
 <input type="email" name="email" placeholder="Email address" required>
 <input type="password" name="password" placeholder="Create password (8+ characters)" minlength="8" required>
-<button type="submit">Register</button>
+<button type="submit">CREATE ACCOUNT</button>
 </form>
-<p><a href="/customer/login">Already have an account? Login</a></p>
+<p><a href="/customer/login">ALREADY HAVE AN ACCOUNT? LOGIN</a></p>
 </div>`);
     }
 
@@ -479,11 +841,11 @@ ${customerRows || "<p>No customers registered yet.</p>"}
       const password = String(form.get("password") || "");
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return page("<div class='card'><h1>Invalid Email</h1><a href='/register'>Try again</a></div>");
+        return page("<div class='card'><h1>INVALID EMAIL</h1><a href='/register'>TRY AGAIN</a></div>");
       }
 
       if (password.length < 8 || password.length > 128) {
-        return page("<div class='card'><h1>Password must be 8 to 128 characters</h1><a href='/register'>Try again</a></div>");
+        return page("<div class='card'><h1>PASSWORD MUST BE 8 TO 128 CHARACTERS</h1><a href='/register'>TRY AGAIN</a></div>");
       }
 
       const passwordHash = await hashPassword(password);
@@ -506,22 +868,22 @@ ${customerRows || "<p>No customers registered yet.</p>"}
 
         if (account.status === "PENDING") {
           return page(`<div class="card">
-<h1>Registration Successful</h1>
+<h1>REGISTRATION SUCCESSFUL</h1>
 <p>Your account is waiting for payment activation.</p>
 <p>Plan: PAID ($1/month)</p>
 <p>Contact the owner to activate your account.</p>
-<a href="/customer/login">Customer Login</a>
+<a href="/customer/login">CUSTOMER LOGIN</a>
 </div>`);
         }
 
         return page(`<div class="card">
-<h1>Account Created!</h1>
+<h1>ACCOUNT CREATED!</h1>
 <p>Your account is FREE.</p>
 <p>You can now login.</p>
-<a href="/customer/login">Customer Login</a>
+<a href="/customer/login">CUSTOMER LOGIN</a>
 </div>`);
       } catch (error) {
-        return page("<div class='card'><h1>Registration Failed</h1><p>This email may already be registered.</p><a href='/register'>Try again</a></div>");
+        return page("<div class='card'><h1>REGISTRATION FAILED</h1><p>This email may already be registered.</p><a href='/register'>TRY AGAIN</a></div>");
       }
     }
 
@@ -529,13 +891,13 @@ ${customerRows || "<p>No customers registered yet.</p>"}
     if (url.pathname === "/customer/login" && request.method === "GET") {
       return page(`<div class="card">
 <div class="brand">${PLATFORM_NAME}</div>
-<h2>Customer Login</h2>
+<h2>CUSTOMER LOGIN</h2>
 <form method="POST" action="/customer/login">
 <input type="email" name="email" placeholder="Email address" required>
 <input type="password" name="password" placeholder="Password" required>
-<button type="submit">Login</button>
+<button type="submit">LOGIN</button>
 </form>
-<p><a href="/register">Create account</a></p>
+<p><a href="/register">CREATE ACCOUNT</a></p>
 </div>`);
     }
 
@@ -550,11 +912,11 @@ ${customerRows || "<p>No customers registered yet.</p>"}
       ).bind(email).first();
 
       if (!account || !(await verifyPassword(password, account.password_hash))) {
-        return page("<div class='card'><h1>Login Failed</h1><p>Check your email and password.</p><a href='/customer/login'>Try again</a></div>");
+        return page("<div class='card'><h1>LOGIN FAILED</h1><p>Check your email and password.</p><a href='/customer/login'>TRY AGAIN</a></div>");
       }
 
       if (account.status !== "ACTIVE") {
-        return page("<div class='card'><h1>Account Pending</h1><p>Your account is not active yet. Contact the owner.</p></div>");
+        return page("<div class='card'><h1>ACCOUNT PENDING</h1><p>Your account is not active yet. Contact the owner.</p></div>");
       }
 
       const token = randomToken();
@@ -577,15 +939,17 @@ ${customerRows || "<p>No customers registered yet.</p>"}
 
       return page(`<div class="card">
 <div class="brand">${PLATFORM_NAME}</div>
-<h2>Welcome, ${escapeHTML(customer.email)}</h2>
+<h2>WELCOME, ${escapeHTML(customer.email)}</h2>
 <p>Account: ACTIVE</p>
 <p>Plan: ${escapeHTML(customer.plan)}</p>
 <p>Platform: TECH CLOUD PLATFORM</p>
+
 <div class="item">
-  <h3>Bot Management</h3>
+  <h3>BOT MANAGEMENT</h3>
   <p>Bot deployment and WhatsApp runtime are not connected yet.</p>
 </div>
-<a href="/customer/logout"><button>Logout</button></a>
+
+<a href="/customer/logout"><button>LOGOUT</button></a>
 </div>`);
     }
 
@@ -605,4 +969,3 @@ ${customerRows || "<p>No customers registered yet.</p>"}
     return new Response("Not Found", { status: 404 });
   }
 };
-
