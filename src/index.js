@@ -1,10 +1,92 @@
 
 const SESSION_DURATION = 86400;
+const PBKDF2_ITERATIONS = 150000;
 
-async function hash(value) {
-  const data = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+function b64(bytes) {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function unb64(value) {
+  const s = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = s + "=".repeat((4 - s.length % 4) % 4);
+  return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+}
+
+function randomToken() {
+  return b64(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+async function digest(value) {
+  const result = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value)
+  );
+  return b64(new Uint8Array(result));
+}
+
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+
+  const result = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations: PBKDF2_ITERATIONS,
+      hash: "SHA-256"
+    },
+    key,
+    256
+  );
+
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${b64(salt)}$${b64(new Uint8Array(result))}`;
+}
+
+async function verifyPassword(password, stored) {
+  try {
+    const [algorithm, iterations, saltText, expectedText] = stored.split("$");
+    if (algorithm !== "pbkdf2") return false;
+
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveBits"]
+    );
+
+    const result = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt: unb64(saltText),
+        iterations: Number(iterations),
+        hash: "SHA-256"
+      },
+      key,
+      256
+    );
+
+    const actual = new Uint8Array(result);
+    const expected = unb64(expectedText);
+
+    if (actual.length !== expected.length) return false;
+
+    let difference = 0;
+    for (let i = 0; i < actual.length; i++) {
+      difference |= actual[i] ^ expected[i];
+    }
+    return difference === 0;
+  } catch {
+    return false;
+  }
 }
 
 async function sign(value, secret) {
@@ -13,21 +95,39 @@ async function sign(value, secret) {
     new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
-    ["sign", "verify"]
+    ["sign"]
   );
 
-  const signature = await crypto.subtle.sign(
+  const result = await crypto.subtle.sign(
     "HMAC",
     key,
     new TextEncoder().encode(value)
   );
 
-  return btoa(String.fromCharCode(...new Uint8Array(signature)));
+  return b64(new Uint8Array(result));
 }
 
-async function verify(value, signature, secret) {
+async function verifyOwner(value, signature, secret) {
   const expected = await sign(value, secret);
   return expected === signature;
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+function getCookie(request, name) {
+  const cookies = request.headers.get("Cookie") || "";
+  const match = cookies.match(
+    new RegExp("(?:^|;\\s*)" + name + "=([^;]+)")
+  );
+  return match ? match[1] : "";
 }
 
 function page(content) {
@@ -37,13 +137,16 @@ function page(content) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MR ALVIN | TECH VPS</title>
 <style>
+*{box-sizing:border-box}
 body{margin:0;background:#07111f;color:white;font-family:Arial,sans-serif}
-main{max-width:650px;margin:65px auto;padding:25px}
-.card{background:#10243a;padding:25px;border-radius:15px}
+main{max-width:650px;margin:45px auto;padding:20px}
+.card{background:#10243a;padding:25px;border-radius:15px;margin-bottom:18px}
 h1{color:#25bfff}
-input{box-sizing:border-box;width:100%;padding:14px;margin:12px 0;border-radius:8px;border:0}
-button{background:#078bff;color:white;border:0;padding:13px 22px;border-radius:8px;font-weight:bold}
+input{width:100%;padding:14px;margin:12px 0;border-radius:8px;border:0}
+button{background:#078bff;color:white;border:0;padding:13px 22px;border-radius:8px;font-weight:bold;cursor:pointer}
+a{color:#25bfff}
 small{color:#a9c5df}
+.item{padding:12px;background:#071a2d;margin:8px 0;border-radius:8px;overflow-wrap:anywhere}
 </style>
 </head>
 <body><main>${content}</main></body></html>`, {
@@ -51,26 +154,55 @@ small{color:#a9c5df}
   });
 }
 
+function redirect(location, cookie) {
+  const headers = { Location: location };
+  if (cookie) headers["Set-Cookie"] = cookie;
+  return new Response(null, { status: 303, headers });
+}
+
+function customerCookie(token) {
+  return `customer_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_DURATION}`;
+}
+
+function clearCustomerCookie() {
+  return "customer_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0";
+}
+
+async function getCustomer(request, env) {
+  const token = getCookie(request, "customer_session");
+  if (!token) return null;
+
+  const tokenHash = await digest(token);
+  const now = Math.floor(Date.now() / 1000);
+
+  return await env.DB.prepare(`
+    SELECT c.id, c.email, c.plan, c.status
+    FROM customer_sessions s
+    JOIN customers c ON c.id = s.customer_id
+    WHERE s.token_hash = ? AND s.expires_at > ?
+    LIMIT 1
+  `).bind(tokenHash, now).first();
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const secret = env.SESSION_SECRET;
-    const password = env.OWNER_PASSWORD;
+    const ownerPassword = env.OWNER_PASSWORD;
 
-    if (!secret || !password) {
-      return page("<div class='card'><h1>Setup required</h1><p>Owner secrets have not been configured.</p></div>");
+    if (!secret || !ownerPassword) {
+      return page("<div class='card'><h1>Setup required</h1><p>Owner secrets are missing.</p></div>");
     }
 
-    const cookie = request.headers.get("Cookie") || "";
-    const match = cookie.match(/owner_session=([^;]+)/);
-    let authenticated = false;
+    const ownerToken = getCookie(request, "owner_session");
+    let ownerAuthenticated = false;
 
-    if (match) {
-      const parts = match[1].split(".");
+    if (ownerToken) {
+      const parts = ownerToken.split(".");
       if (parts.length === 3) {
         const [expiry, nonce, signature] = parts;
         if (Number(expiry) > Math.floor(Date.now() / 1000)) {
-          authenticated = await verify(
+          ownerAuthenticated = await verifyOwner(
             `${expiry}.${nonce}`,
             signature,
             secret
@@ -79,67 +211,251 @@ export default {
       }
     }
 
+    // HOME
+    if (url.pathname === "/") {
+      return page(`<div class="card">
+<h1>MR ALVIN | TECH VPS</h1>
+<p>WhatsApp Bot Hosting Platform</p>
+<p><a href="/customer/login">Customer Login</a></p>
+<p><a href="/register">Create Customer Account</a></p>
+<hr>
+<p><a href="/owner">Owner Login</a></p>
+</div>`);
+    }
+
+    // OWNER LOGIN PAGE
+    if (url.pathname === "/owner") {
+      return page(`<div class="card">
+<h1>MR ALVIN | TECH VPS</h1>
+<h2>Owner Login</h2>
+<form method="POST" action="/login">
+<input type="password" name="password" placeholder="Owner password" required>
+<button type="submit">Login</button>
+</form>
+</div>`);
+    }
+
+    // OWNER LOGIN
     if (url.pathname === "/login" && request.method === "POST") {
       const form = await request.formData();
       const submitted = String(form.get("password") || "");
 
-      if (submitted.length > 0 && submitted === password) {
+      if (submitted === ownerPassword && submitted.length > 0) {
         const expiry = String(Math.floor(Date.now() / 1000) + SESSION_DURATION);
         const nonce = crypto.randomUUID();
         const signature = await sign(`${expiry}.${nonce}`, secret);
         const token = `${expiry}.${nonce}.${signature}`;
 
-        return new Response(null, {
-          status: 303,
-          headers: {
-            Location: "/dashboard",
-            "Set-Cookie": `owner_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_DURATION}`
-          }
-        });
+        return redirect(
+          "/dashboard",
+          `owner_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_DURATION}`
+        );
       }
 
-      return page("<div class='card'><h1>Wrong password</h1><p>Try again.</p><a href='/'>Back to login</a></div>");
+      return page("<div class='card'><h1>Wrong password</h1><a href='/owner'>Try again</a></div>");
     }
 
-    if (url.pathname === "/logout") {
-      return new Response(null, {
-        status: 303,
-        headers: {
-          Location: "/",
-          "Set-Cookie": "owner_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"
-        }
-      });
-    }
-
+    // OWNER DASHBOARD
     if (url.pathname === "/dashboard") {
-      if (!authenticated) {
-        return new Response(null, {
-          status: 303,
-          headers: { Location: "/" }
-        });
+      if (!ownerAuthenticated) return redirect("/owner");
+
+      let total = 0;
+      let free = 0;
+      let customers = [];
+
+      if (env.DB) {
+        const stats = await env.DB.prepare(`
+          SELECT COUNT(*) AS total,
+          SUM(CASE WHEN plan='FREE' THEN 1 ELSE 0 END) AS free
+          FROM customers
+        `).first();
+
+        total = stats?.total || 0;
+        free = stats?.free || 0;
+
+        const result = await env.DB.prepare(`
+          SELECT id,email,plan,status,created_at
+          FROM customers ORDER BY id DESC LIMIT 50
+        `).all();
+
+        customers = result.results || [];
       }
+
+      const customerRows = customers.map(c => `
+        <div class="item">
+          <b>${escapeHTML(c.email)}</b><br>
+          Plan: ${escapeHTML(c.plan)}<br>
+          Status: ${escapeHTML(c.status)}
+        </div>
+      `).join("");
 
       return page(`<div class="card">
 <h1>MR ALVIN | TECH VPS</h1>
 <h2>Welcome, Owner!</h2>
 <p>Owner account: FREE</p>
-<p>Free customer slots: 5</p>
+<p>Customers registered: ${total}</p>
+<p>Free customer accounts: ${free}/5</p>
 <p>Other customers: $1/month</p>
 <p>Platform: WhatsApp Bot Hosting</p>
-<p><small>Dashboard prototype. Bot runtime, customer accounts and payments are not yet connected.</small></p>
+<h3>Customer Accounts</h3>
+${customerRows || "<p>No customers registered yet.</p>"}
+<p><small>Bot runtime and payment processing are not connected yet.</small></p>
 <a href="/logout"><button>Logout</button></a>
 </div>`);
     }
 
-    return page(`<div class="card">
-<h1>MR ALVIN | TECH VPS</h1>
-<p>Owner Login</p>
-<form method="POST" action="/login">
-<input type="password" name="password" placeholder="Enter owner password" required>
+    // OWNER LOGOUT
+    if (url.pathname === "/logout") {
+      return redirect(
+        "/",
+        "owner_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"
+      );
+    }
+
+    if (!env.DB) {
+      return page("<div class='card'><h1>Database missing</h1><p>D1 binding DB is not connected.</p></div>");
+    }
+
+    // CUSTOMER REGISTRATION PAGE
+    if (url.pathname === "/register" && request.method === "GET") {
+      return page(`<div class="card">
+<h1>Create Account</h1>
+<form method="POST" action="/register">
+<input type="email" name="email" placeholder="Email address" required>
+<input type="password" name="password" placeholder="Create password (8+ characters)" minlength="8" required>
+<button type="submit">Register</button>
+</form>
+<p><a href="/customer/login">Already have an account? Login</a></p>
+</div>`);
+    }
+
+    // CUSTOMER REGISTRATION
+    if (url.pathname === "/register" && request.method === "POST") {
+      const form = await request.formData();
+      const email = String(form.get("email") || "").trim().toLowerCase();
+      const password = String(form.get("password") || "");
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return page("<div class='card'><h1>Invalid email</h1><a href='/register'>Try again</a></div>");
+      }
+
+      if (password.length < 8 || password.length > 128) {
+        return page("<div class='card'><h1>Password must be 8 to 128 characters</h1><a href='/register'>Try again</a></div>");
+      }
+
+      const passwordHash = await hashPassword(password);
+
+      try {
+        await env.DB.prepare(`
+          INSERT INTO customers (email,password_hash,plan,status)
+          VALUES (
+            ?, ?,
+            CASE WHEN (SELECT COUNT(*) FROM customers WHERE plan='FREE') < 5
+              THEN 'FREE' ELSE 'PAID' END,
+            CASE WHEN (SELECT COUNT(*) FROM customers WHERE plan='FREE') < 5
+              THEN 'ACTIVE' ELSE 'PENDING' END
+          )
+        `).bind(email, passwordHash).run();
+
+        const account = await env.DB.prepare(
+          "SELECT id,plan,status FROM customers WHERE email = ?"
+        ).bind(email).first();
+
+        if (account.status === "PENDING") {
+          return page(`<div class="card">
+<h1>Registration successful</h1>
+<p>Your account is waiting for payment activation.</p>
+<p>Plan: PAID ($1/month)</p>
+<p>Contact the owner to activate your account.</p>
+<a href="/customer/login">Customer Login</a>
+</div>`);
+        }
+
+        return page(`<div class="card">
+<h1>Account created!</h1>
+<p>Your account is FREE.</p>
+<p>You can now login.</p>
+<a href="/customer/login">Customer Login</a>
+</div>`);
+      } catch (error) {
+        return page("<div class='card'><h1>Registration failed</h1><p>This email may already be registered.</p><a href='/register'>Try again</a></div>");
+      }
+    }
+
+    // CUSTOMER LOGIN PAGE
+    if (url.pathname === "/customer/login" && request.method === "GET") {
+      return page(`<div class="card">
+<h1>Customer Login</h1>
+<form method="POST" action="/customer/login">
+<input type="email" name="email" placeholder="Email address" required>
+<input type="password" name="password" placeholder="Password" required>
 <button type="submit">Login</button>
 </form>
-<small>Secure owner access</small>
+<p><a href="/register">Create account</a></p>
 </div>`);
+    }
+
+    // CUSTOMER LOGIN
+    if (url.pathname === "/customer/login" && request.method === "POST") {
+      const form = await request.formData();
+      const email = String(form.get("email") || "").trim().toLowerCase();
+      const password = String(form.get("password") || "");
+
+      const account = await env.DB.prepare(
+        "SELECT * FROM customers WHERE email = ? LIMIT 1"
+      ).bind(email).first();
+
+      if (!account || !(await verifyPassword(password, account.password_hash))) {
+        return page("<div class='card'><h1>Login failed</h1><p>Check your email and password.</p><a href='/customer/login'>Try again</a></div>");
+      }
+
+      if (account.status !== "ACTIVE") {
+        return page("<div class='card'><h1>Account pending</h1><p>Your account is not active yet. Contact the owner.</p></div>");
+      }
+
+      const token = randomToken();
+      const tokenHash = await digest(token);
+      const expiry = Math.floor(Date.now() / 1000) + SESSION_DURATION;
+
+      await env.DB.prepare(`
+        INSERT INTO customer_sessions (customer_id,token_hash,expires_at)
+        VALUES (?,?,?)
+      `).bind(account.id, tokenHash, expiry).run();
+
+      return redirect("/customer/dashboard", customerCookie(token));
+    }
+
+    // CUSTOMER DASHBOARD
+    if (url.pathname === "/customer/dashboard") {
+      const customer = await getCustomer(request, env);
+
+      if (!customer) return redirect("/customer/login");
+
+      return page(`<div class="card">
+<h1>MR ALVIN | TECH VPS</h1>
+<h2>Welcome, ${escapeHTML(customer.email)}</h2>
+<p>Account: ACTIVE</p>
+<p>Plan: ${escapeHTML(customer.plan)}</p>
+<p>Platform: WhatsApp Bot Hosting</p>
+<p><small>Bot deployment and WhatsApp runtime are not connected yet.</small></p>
+<a href="/customer/logout"><button>Logout</button></a>
+</div>`);
+    }
+
+    // CUSTOMER LOGOUT
+    if (url.pathname === "/customer/logout") {
+      const token = getCookie(request, "customer_session");
+
+      if (token) {
+        await env.DB.prepare(
+          "DELETE FROM customer_sessions WHERE token_hash = ?"
+        ).bind(await digest(token)).run();
+      }
+
+      return redirect("/", clearCustomerCookie());
+    }
+
+    return new Response("Not Found", { status: 404 });
   }
 };
 
