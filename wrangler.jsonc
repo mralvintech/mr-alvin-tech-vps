@@ -4,6 +4,13 @@
   "name": "mr-alvin-tech-vps",
   "main": "src/index.js",
   "compatibility_date": "2025-11-01",
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  },
   "d1_databases": [
     {
       "binding": "DB",
