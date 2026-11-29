@@ -37,7 +37,9 @@ let lastError = null;
 
 function protect(req, res, next) {
   if (req.headers.authorization !== `Bearer ${API_SECRET}`) {
-    return res.status(401).json({ error: "Unauthorized" });
+    return res.status(401).json({
+      error: "Unauthorized"
+    });
   }
 
   next();
@@ -56,9 +58,14 @@ async function startBot() {
 
     puppeteer: {
       headless: true,
+      dumpio: true,
+      timeout: 120000,
       args: [
         "--no-sandbox",
-        "--disable-setuid-sandbox"
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--no-zygote"
       ]
     }
   });
@@ -96,8 +103,10 @@ async function startBot() {
   client.on("disconnected", message => {
     status = "DISCONNECTED";
     lastError = String(message);
+
     client = null;
     qrCode = null;
+
     console.log("WhatsApp disconnected:", message);
   });
 
@@ -105,8 +114,16 @@ async function startBot() {
     await client.initialize();
   } catch (error) {
     status = "ERROR";
-    lastError = error.message;
+    lastError = error.stack || error.message;
+
     console.error("Bot startup error:", error);
+
+    try {
+      await client.destroy();
+    } catch (destroyError) {
+      console.error("Cleanup error:", destroyError.message);
+    }
+
     client = null;
   }
 }
@@ -149,6 +166,7 @@ app.post("/api/stop", protect, async (req, res) => {
       await oldClient.destroy();
     } catch (error) {
       lastError = error.message;
+      console.error("Bot stop error:", error);
     }
   }
 
@@ -160,6 +178,6 @@ app.post("/api/stop", protect, async (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`MR ALVIN Bot Runtime running on port ${PORT}`);
 });
