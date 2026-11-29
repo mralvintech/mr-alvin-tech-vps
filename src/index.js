@@ -1,3 +1,4 @@
+
 const SESSION_DURATION = 86400;
 const PBKDF2_ITERATIONS = 100000;
 
@@ -517,6 +518,35 @@ margin-top:15px
 background:linear-gradient(90deg,#9d1d35,#e3485d)
 }
 
+.pairing-box{
+margin:18px 0;
+padding:20px;
+border:2px solid #168bff;
+border-radius:14px;
+background:linear-gradient(145deg,#071a32,#020711);
+text-align:center;
+box-shadow:0 0 18px #078bff55
+}
+
+.pairing-code{
+display:block;
+margin:15px auto;
+padding:17px 10px;
+border:1px dashed #43c5ff;
+border-radius:10px;
+background:#020914;
+color:#54d0ff;
+font-size:clamp(25px,7vw,38px);
+font-weight:1000;
+letter-spacing:7px;
+overflow-wrap:anywhere
+}
+
+.copy-button{
+background:linear-gradient(90deg,#087bff,#35c5ff);
+margin-top:8px
+}
+
 @media(max-width:700px){
 main{margin:10px auto;padding:10px}
 .top-header{justify-content:center;text-align:center}
@@ -598,7 +628,7 @@ async function getCustomer(request, env) {
 
 // Worker-to-Render connection.
 // API secret remains server-side.
-async function botRequest(env, path, method = "GET") {
+async function botRequest(env, path, method = "GET", body = null) {
   const base = env.BOT_RUNTIME_URL;
   const apiSecret = env.BOT_API_SECRET;
 
@@ -606,14 +636,23 @@ async function botRequest(env, path, method = "GET") {
     throw new Error("Bot runtime settings are missing in Cloudflare");
   }
 
+  const headers = {
+    Authorization: `Bearer ${apiSecret}`
+  };
+
+  const options = {
+    method,
+    headers
+  };
+
+  if (body !== null) {
+    headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+
   const response = await fetch(
     `${base.replace(/\/+$/, "")}${path}`,
-    {
-      method,
-      headers: {
-        Authorization: `Bearer ${apiSecret}`
-      }
-    }
+    options
   );
 
   const data = await response.json().catch(() => ({}));
@@ -838,6 +877,49 @@ export default {
       return redirect("/dashboard");
     }
 
+    // GENERATE WHATSAPP PAIRING CODE - OWNER ONLY
+    if (url.pathname === "/bot/pair" && request.method === "POST") {
+      if (!ownerAuthenticated) {
+        return redirect("/owner");
+      }
+
+      try {
+        const form = await request.formData();
+        const phoneNumber = String(form.get("phoneNumber") || "").trim();
+
+        if (!/^\+?[0-9\s()-]{8,25}$/.test(phoneNumber)) {
+          return page(`
+<div class="card">
+  <h1>INVALID PHONE NUMBER</h1>
+  <p>Enter your WhatsApp number with country code.</p>
+  <p>Example: 26377XXXXXXXX</p>
+  <a href="/dashboard">BACK TO DASHBOARD</a>
+</div>
+`);
+        }
+
+        await botRequest(
+          env,
+          "/api/pair",
+          "POST",
+          { phoneNumber }
+        );
+
+      } catch (error) {
+        console.error("Pairing code request failed:", error.message);
+
+        return page(`
+<div class="card">
+  <h1>PAIRING CODE REQUEST FAILED</h1>
+  <p>${escapeHTML(error.message)}</p>
+  <a href="/dashboard">BACK TO DASHBOARD</a>
+</div>
+`);
+      }
+
+      return redirect("/dashboard");
+    }
+
     // STOP WHATSAPP BOT - OWNER ONLY
     if (url.pathname === "/bot/stop" && request.method === "POST") {
       if (!ownerAuthenticated) {
@@ -897,6 +979,7 @@ export default {
       let botStatus = "UNAVAILABLE";
       let botError = "";
       let qrImage = "";
+      let pairingCode = "";
 
       try {
         const statusData = await botRequest(env, "/api/status");
@@ -920,6 +1003,13 @@ export default {
           }
         }
 
+        if (
+          typeof statusData.pairingCode === "string" &&
+          /^[A-Z0-9-]{4,20}$/i.test(statusData.pairingCode)
+        ) {
+          pairingCode = statusData.pairingCode;
+        }
+
         if (statusData.lastError) {
           botError = String(statusData.lastError);
         }
@@ -928,6 +1018,71 @@ export default {
         botStatus = "CONNECTION ERROR";
         botError = error.message;
       }
+
+      const pairingPanel = `
+<div class="item">
+
+  <h3>WHATSAPP PAIRING CODE</h3>
+
+  <p>
+    Enter the WhatsApp number you want to connect.
+    Include the country code, without needing to show the number publicly.
+  </p>
+
+  <form method="POST" action="/bot/pair">
+
+    <input
+      type="tel"
+      name="phoneNumber"
+      placeholder="Example: 26377XXXXXXXX"
+      pattern="[+]?[0-9 ()-]{8,25}"
+      required
+    >
+
+    <button type="submit">GENERATE PAIRING CODE</button>
+
+  </form>
+
+  ${pairingCode ? `
+    <div class="pairing-box">
+
+      <h3>YOUR WHATSAPP PAIRING CODE</h3>
+
+      <p>Enter this code in WhatsApp Linked Devices.</p>
+
+      <code class="pairing-code" id="pairingCode">${escapeHTML(pairingCode)}</code>
+
+      <button
+        class="copy-button"
+        type="button"
+        onclick="copyPairingCode()"
+      >COPY CODE</button>
+
+      <p id="copyMessage" aria-live="polite"></p>
+
+    </div>
+
+    <script>
+    function copyPairingCode(){
+      const code = document.getElementById("pairingCode").innerText;
+
+      if(navigator.clipboard && window.isSecureContext){
+        navigator.clipboard.writeText(code).then(()=>{
+          document.getElementById("copyMessage").innerText = "CODE COPIED!";
+        }).catch(()=>{
+          document.getElementById("copyMessage").innerText = "Copy failed. Select and copy the code manually.";
+        });
+      }else{
+        document.getElementById("copyMessage").innerText = "Select and copy the code manually.";
+      }
+    }
+    </script>
+  ` : `
+    <p><small>Your pairing code will appear here after generation.</small></p>
+  `}
+
+</div>
+`;
 
       const botPanel = `
 <div class="card">
@@ -953,10 +1108,17 @@ export default {
     : ""
   }
 
+  ${botStatus === "PAIRING_CODE"
+    ? "<p>Pairing code has been generated. Use it in WhatsApp Linked Devices.</p>"
+    : ""
+  }
+
   ${botStatus === "CONNECTED"
     ? "<p>WhatsApp is connected successfully.</p>"
     : ""
   }
+
+  ${pairingPanel}
 
   ${botError
     ? `
@@ -983,7 +1145,7 @@ export default {
   </div>
 
   <p>
-    <small>QR code is private. Do not share it with anyone.</small>
+    <small>QR code and pairing code are private. Do not share them with anyone.</small>
   </p>
 
 </div>
@@ -1340,3 +1502,4 @@ ${botPanel}
     });
   }
 };
+
