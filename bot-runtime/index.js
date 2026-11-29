@@ -56,8 +56,6 @@ async function startBot() {
 
     puppeteer: {
       headless: true,
-      executablePath:
-        "/opt/render/.cache/puppeteer/chrome/linux-146.0.7680.31/chrome-linux64/chrome",
       args: [
         "--no-sandbox",
         "--disable-setuid-sandbox"
@@ -69,9 +67,11 @@ async function startBot() {
     try {
       qrCode = await qrcode.toDataURL(qr);
       status = "QR_REQUIRED";
+      console.log("WhatsApp QR code generated");
     } catch (error) {
       status = "ERROR";
       lastError = error.message;
+      console.error("QR error:", error);
     }
   });
 
@@ -84,11 +84,13 @@ async function startBot() {
 
   client.on("authenticated", () => {
     status = "AUTHENTICATED";
+    console.log("WhatsApp authenticated");
   });
 
   client.on("auth_failure", message => {
     status = "AUTH_FAILED";
     lastError = String(message);
+    console.error("Authentication failed:", message);
   });
 
   client.on("disconnected", message => {
@@ -96,6 +98,7 @@ async function startBot() {
     lastError = String(message);
     client = null;
     qrCode = null;
+    console.log("WhatsApp disconnected:", message);
   });
 
   try {
@@ -103,8 +106,8 @@ async function startBot() {
   } catch (error) {
     status = "ERROR";
     lastError = error.message;
-    client = null;
     console.error("Bot startup error:", error);
+    client = null;
   }
 }
 
@@ -160,4 +163,3 @@ app.post("/api/stop", protect, async (req, res) => {
 app.listen(PORT, () => {
   console.log(`MR ALVIN Bot Runtime running on port ${PORT}`);
 });
-
