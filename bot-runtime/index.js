@@ -40,10 +40,11 @@ function protect(req, res, next) {
   if (req.headers.authorization !== `Bearer ${API_SECRET}`) {
     return res.status(401).json({ error: "Unauthorized" });
   }
+
   next();
 }
 
-function createClient(phoneNumber = null, beforeInitialize = null) {
+function createClient() {
   const currentGeneration = generation;
 
   status = "STARTING";
@@ -51,7 +52,7 @@ function createClient(phoneNumber = null, beforeInitialize = null) {
   qrCode = null;
   pairingCode = null;
 
-  const options = {
+  const bot = new Client({
     authStrategy: new LocalAuth({
       clientId: "mr-alvin-bot"
     }),
@@ -71,17 +72,8 @@ function createClient(phoneNumber = null, beforeInitialize = null) {
         "--disable-background-networking"
       ]
     }
-  };
+  });
 
-  if (phoneNumber) {
-    options.pairWithPhoneNumber = {
-      phoneNumber,
-      showNotification: true,
-      intervalMs: 180000
-    };
-  }
-
-  const bot = new Client(options);
   client = bot;
 
   const isCurrent = () =>
@@ -94,8 +86,10 @@ function createClient(phoneNumber = null, beforeInitialize = null) {
       if (!isCurrent()) return;
 
       qrCode = image;
-      pairingCode = null;
-      status = "QR_REQUIRED";
+
+      if (status !== "PAIRING_CODE") {
+        status = "QR_REQUIRED";
+      }
 
       console.log("WhatsApp QR code generated");
     } catch (error) {
@@ -104,7 +98,7 @@ function createClient(phoneNumber = null, beforeInitialize = null) {
       status = "ERROR";
       lastError = error.message;
 
-      console.error("QR error:", error);
+      console.error("QR error:", error.message);
     }
   });
 
@@ -159,11 +153,9 @@ function createClient(phoneNumber = null, beforeInitialize = null) {
     console.log("WhatsApp disconnected:", message);
   });
 
-  if (beforeInitialize) {
-    beforeInitialize(bot);
-  }
-
-  const initPromise = Promise.resolve().then(() => bot.initialize());
+  const initPromise = Promise.resolve().then(() =>
+    bot.initialize()
+  );
 
   starting = initPromise;
 
@@ -173,7 +165,7 @@ function createClient(phoneNumber = null, beforeInitialize = null) {
         status = "ERROR";
         lastError = error.stack || error.message;
 
-        console.error("Bot startup error:", error);
+        console.error("Bot startup error:", error.message);
 
         bot.emit("runtime_init_error", error);
         client = null;
@@ -194,57 +186,17 @@ function createClient(phoneNumber = null, beforeInitialize = null) {
   return bot;
 }
 
-function waitForPairingCode(bot, timeoutMs = 100000) {
-  return new Promise((resolve, reject) => {
-    let finished = false;
+function withTimeout(promise, timeoutMs, message) {
+  let timer;
 
-    const cleanup = () => {
-      clearTimeout(timer);
-      bot.off("code", onCode);
-      bot.off("ready", onReady);
-      bot.off("runtime_init_error", onError);
-      bot.off("auth_failure", onAuthFailure);
-      bot.off("pairing_cancelled", onCancelled);
-    };
-
-    const finish = (error, code) => {
-      if (finished) return;
-
-      finished = true;
-      cleanup();
-
-      if (error) reject(error);
-      else resolve(code);
-    };
-
-    const onCode = code => finish(null, String(code));
-
-    const onReady = () => {
-      finish(new Error("WhatsApp is already connected."));
-    };
-
-    const onError = error => finish(error);
-
-    const onAuthFailure = message => {
-      finish(new Error(`WhatsApp authentication failed: ${message}`));
-    };
-
-    const onCancelled = () => {
-      finish(new Error("Pairing request was cancelled."));
-    };
-
-    const timer = setTimeout(() => {
-      finish(new Error(
-        "Pairing code timed out. Please try again."
-      ));
-    }, timeoutMs);
-
-    bot.on("code", onCode);
-    bot.on("ready", onReady);
-    bot.on("runtime_init_error", onError);
-    bot.on("auth_failure", onAuthFailure);
-    bot.on("pairing_cancelled", onCancelled);
-  });
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(message));
+      }, timeoutMs);
+    })
+  ]).finally(() => clearTimeout(timer));
 }
 
 async function startBot() {
@@ -304,7 +256,7 @@ app.get("/api/qr", protect, (req, res) => {
   });
 });
 
-// Pair WhatsApp using phone number
+// Pair WhatsApp using direct pairing-code request
 app.post("/api/pair", protect, async (req, res) => {
   if (pairingRequest) {
     return res.status(409).json({
@@ -328,39 +280,75 @@ app.post("/api/pair", protect, async (req, res) => {
   }
 
   const request = (async () => {
+    let bot = null;
+
     try {
       if (client) {
         await stopCurrentClient();
       }
 
-      let codePromise;
+      bot = createClient();
 
-      const bot = createClient(phoneNumber, newBot => {
-        codePromise = waitForPairingCode(newBot);
-      });
+      const initPromise = starting;
 
-      const code = await codePromise;
+      if (!initPromise) {
+        throw new Error("WhatsApp initialization did not start.");
+      }
+
+      await withTimeout(
+        initPromise,
+        180000,
+        "WhatsApp initialization timed out."
+      );
 
       if (client !== bot) {
         throw new Error("Pairing session was replaced.");
       }
 
-      pairingCode = code;
+      if (typeof bot.requestPairingCode !== "function") {
+        throw new Error(
+          "requestPairingCode is unavailable. Check whatsapp-web.js version."
+        );
+      }
+
+      console.log("Requesting WhatsApp pairing code...");
+
+      const code = await withTimeout(
+        bot.requestPairingCode(phoneNumber, true, 180000),
+        90000,
+        "WhatsApp pairing code request timed out."
+      );
+
+      if (client !== bot) {
+        throw new Error("Pairing session was replaced.");
+      }
+
+      pairingCode = String(code);
       qrCode = null;
       status = "PAIRING_CODE";
       lastError = null;
 
-      console.log("WhatsApp pairing code generated");
+      console.log("WhatsApp pairing code generated successfully");
 
       return {
         status: "PAIRING_CODE",
-        pairingCode: code
+        pairingCode
       };
 
     } catch (error) {
       lastError = error.message || "Pairing request failed";
 
-      console.error("Pairing code error:", error);
+      console.error("Pairing code error:", error.message);
+
+      if (bot && client === bot) {
+        try {
+          await stopCurrentClient();
+        } catch (stopError) {
+          console.error("Pairing cleanup error:", stopError.message);
+        }
+      }
+
+      status = "ERROR";
 
       return {
         error: lastError,
