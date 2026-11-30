@@ -16,7 +16,10 @@ if (!API_SECRET) {
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization"
+  );
 
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
@@ -31,6 +34,7 @@ let pairingCode = null;
 let lastError = null;
 let starting = null;
 let pairingRequest = null;
+let generation = 0;
 
 function protect(req, res, next) {
   if (req.headers.authorization !== `Bearer ${API_SECRET}`) {
@@ -39,7 +43,9 @@ function protect(req, res, next) {
   next();
 }
 
-function createClient(phoneNumber = null) {
+function createClient(phoneNumber = null, beforeInitialize = null) {
+  const currentGeneration = generation;
+
   status = "STARTING";
   lastError = null;
   qrCode = null;
@@ -67,7 +73,6 @@ function createClient(phoneNumber = null) {
     }
   };
 
-  // Pairing mode is selected before WhatsApp initializes.
   if (phoneNumber) {
     options.pairWithPhoneNumber = {
       phoneNumber,
@@ -79,73 +84,98 @@ function createClient(phoneNumber = null) {
   const bot = new Client(options);
   client = bot;
 
+  const isCurrent = () =>
+    client === bot && generation === currentGeneration;
+
   bot.on("qr", async qr => {
     try {
-      qrCode = await qrcode.toDataURL(qr);
+      const image = await qrcode.toDataURL(qr);
+
+      if (!isCurrent()) return;
+
+      qrCode = image;
       pairingCode = null;
       status = "QR_REQUIRED";
+
       console.log("WhatsApp QR code generated");
     } catch (error) {
+      if (!isCurrent()) return;
+
       status = "ERROR";
       lastError = error.message;
+
       console.error("QR error:", error);
     }
   });
 
   bot.on("code", code => {
+    if (!isCurrent()) return;
+
     pairingCode = String(code);
     qrCode = null;
     status = "PAIRING_CODE";
     lastError = null;
+
     console.log("WhatsApp pairing code generated");
   });
 
   bot.on("authenticated", () => {
+    if (!isCurrent()) return;
+
     status = "AUTHENTICATED";
     console.log("WhatsApp authenticated");
   });
 
   bot.on("ready", () => {
+    if (!isCurrent()) return;
+
     qrCode = null;
     pairingCode = null;
     status = "CONNECTED";
     lastError = null;
+
     console.log("WhatsApp connected successfully");
   });
 
   bot.on("auth_failure", message => {
+    if (!isCurrent()) return;
+
     status = "AUTH_FAILED";
     lastError = String(message);
+
     console.error("Authentication failed:", message);
   });
 
   bot.on("disconnected", message => {
+    if (!isCurrent()) return;
+
     status = "DISCONNECTED";
     lastError = String(message);
 
-    if (client === bot) {
-      client = null;
-    }
-
+    client = null;
     qrCode = null;
     pairingCode = null;
 
     console.log("WhatsApp disconnected:", message);
   });
 
-  const initPromise = bot.initialize();
+  if (beforeInitialize) {
+    beforeInitialize(bot);
+  }
+
+  const initPromise = Promise.resolve().then(() => bot.initialize());
+
   starting = initPromise;
 
   initPromise
     .catch(async error => {
-      status = "ERROR";
-      lastError = error.stack || error.message;
+      if (isCurrent()) {
+        status = "ERROR";
+        lastError = error.stack || error.message;
 
-      console.error("Bot startup error:", error);
+        console.error("Bot startup error:", error);
 
-      bot.emit("runtime_init_error", error);
-
-      if (client === bot) {
+        bot.emit("runtime_init_error", error);
         client = null;
       }
 
@@ -174,10 +204,12 @@ function waitForPairingCode(bot, timeoutMs = 100000) {
       bot.off("ready", onReady);
       bot.off("runtime_init_error", onError);
       bot.off("auth_failure", onAuthFailure);
+      bot.off("pairing_cancelled", onCancelled);
     };
 
     const finish = (error, code) => {
       if (finished) return;
+
       finished = true;
       cleanup();
 
@@ -197,9 +229,13 @@ function waitForPairingCode(bot, timeoutMs = 100000) {
       finish(new Error(`WhatsApp authentication failed: ${message}`));
     };
 
+    const onCancelled = () => {
+      finish(new Error("Pairing request was cancelled."));
+    };
+
     const timer = setTimeout(() => {
       finish(new Error(
-        "Pairing code timed out. WhatsApp Web did not return a code."
+        "Pairing code timed out. Please try again."
       ));
     }, timeoutMs);
 
@@ -207,6 +243,7 @@ function waitForPairingCode(bot, timeoutMs = 100000) {
     bot.on("ready", onReady);
     bot.on("runtime_init_error", onError);
     bot.on("auth_failure", onAuthFailure);
+    bot.on("pairing_cancelled", onCancelled);
   });
 }
 
@@ -215,6 +252,7 @@ async function startBot() {
 
   if (starting) {
     await starting;
+
     if (client) return client;
   }
 
@@ -222,14 +260,19 @@ async function startBot() {
 }
 
 async function stopCurrentClient() {
+  generation++;
+
   const oldClient = client;
 
   client = null;
-  starting = null;
   qrCode = null;
   pairingCode = null;
+  starting = null;
+  status = "STOPPED";
 
   if (oldClient) {
+    oldClient.emit("pairing_cancelled");
+
     try {
       await oldClient.destroy();
     } catch (error) {
@@ -237,7 +280,7 @@ async function stopCurrentClient() {
     }
   }
 
-  status = "STOPPED";
+  console.log("Bot stopped");
 }
 
 app.get("/health", (req, res) => {
@@ -261,7 +304,7 @@ app.get("/api/qr", protect, (req, res) => {
   });
 });
 
-// Generate pairing code
+// Pair WhatsApp using phone number
 app.post("/api/pair", protect, async (req, res) => {
   if (pairingRequest) {
     return res.status(409).json({
@@ -269,33 +312,38 @@ app.post("/api/pair", protect, async (req, res) => {
     });
   }
 
-  pairingRequest = (async () => {
+  const phoneNumber = String(req.body?.phoneNumber || "")
+    .replace(/[\s+\-()]/g, "");
+
+  if (!/^\d{8,15}$/.test(phoneNumber)) {
+    return res.status(400).json({
+      error: "Enter a valid international phone number."
+    });
+  }
+
+  if (status === "CONNECTED" || status === "AUTHENTICATED") {
+    return res.status(409).json({
+      error: "WhatsApp is already connected."
+    });
+  }
+
+  const request = (async () => {
     try {
-      const phoneNumber = String(req.body?.phoneNumber || "")
-        .replace(/[\s+\-()]/g, "");
-
-      if (!/^\d{8,15}$/.test(phoneNumber)) {
-        return res.status(400).json({
-          error: "Enter a valid international phone number."
-        });
-      }
-
-      if (
-        status === "CONNECTED" ||
-        status === "AUTHENTICATED"
-      ) {
-        return res.status(409).json({
-          error: "WhatsApp is already connected."
-        });
-      }
-
       if (client) {
         await stopCurrentClient();
       }
 
-      const bot = createClient(phoneNumber);
+      let codePromise;
 
-      const code = await waitForPairingCode(bot);
+      const bot = createClient(phoneNumber, newBot => {
+        codePromise = waitForPairingCode(newBot);
+      });
+
+      const code = await codePromise;
+
+      if (client !== bot) {
+        throw new Error("Pairing session was replaced.");
+      }
 
       pairingCode = code;
       qrCode = null;
@@ -305,9 +353,10 @@ app.post("/api/pair", protect, async (req, res) => {
       console.log("WhatsApp pairing code generated");
 
       return {
-        status,
-        pairingCode
+        status: "PAIRING_CODE",
+        pairingCode: code
       };
+
     } catch (error) {
       lastError = error.message || "Pairing request failed";
 
@@ -320,32 +369,40 @@ app.post("/api/pair", protect, async (req, res) => {
     }
   })();
 
+  pairingRequest = request;
+
   try {
-    const result = await pairingRequest;
+    const result = await request;
 
     if (result.error) {
       return res.status(502).json(result);
     }
 
-    if (result.status === 409 || result.status === 400) {
-      return res.status(result.status).json(result);
-    }
-
     return res.json(result);
+
   } finally {
-    pairingRequest = null;
+    if (pairingRequest === request) {
+      pairingRequest = null;
+    }
   }
 });
 
 // Start bot using QR mode
 app.post("/api/start", protect, async (req, res) => {
   try {
+    if (pairingRequest) {
+      return res.status(409).json({
+        error: "A pairing request is running. Please wait."
+      });
+    }
+
     await startBot();
 
     return res.json({
       message: "Bot starting",
       status
     });
+
   } catch (error) {
     lastError = error.message;
 
